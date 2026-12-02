@@ -19,6 +19,10 @@ import { CoreBankingRepository } from "@/adapters/gateways/CoreBankingRepository
 import { DataLakePublisher } from "@/adapters/gateways/DataLakePublisher";
 import { ErpGateway } from "@/adapters/gateways/ErpGateway";
 import { RiesgosAmlGateway } from "@/adapters/gateways/RiesgosAmlGateway";
+import { ClienteController } from "@/adapters/controllers/ClienteController";
+import { CreditoController } from "@/adapters/controllers/CreditoController";
+import { PagoController } from "@/adapters/controllers/PagoController";
+import { ReportesController } from "@/adapters/controllers/ReportesController";
 import { BusEventosEnMemoria } from "./eventos/BusEventosEnMemoria";
 import { RelojAjustable } from "./servicios/RelojAjustable";
 import { sembrarDatos } from "./semilla/datosSemilla";
@@ -66,7 +70,14 @@ export function crearContenedor() {
     consultarPlataforma: new ConsultarEstadoPlataforma(d),
   };
 
-  return { d, reloj, casos };
+  const controllers = {
+    cliente: new ClienteController(casos),
+    credito: new CreditoController(casos),
+    pago: new PagoController(casos),
+    reportes: new ReportesController(casos),
+  };
+
+  return { d, reloj, casos, controllers };
 }
 
 export type Contenedor = ReturnType<typeof crearContenedor>;
