@@ -92,6 +92,9 @@ export class GestionarPago extends CasoDeUsoBase {
 
   private async movimientoCaja(e: GestionarPagoEntrada, actor: Actor): Promise<ResultadoPago> {
     if (e.tipo !== "RECAUDO" && e.tipo !== "RETIRO") throw new ErrorDominio("Tipo de pago inválido", "DATO_INVALIDO");
+    if (actor.rol === "CLIENTE_PERSONAL" || actor.rol === "CLIENTE_CORPORATIVO") {
+      throw new ErrorAplicacion("Los recaudos y retiros en efectivo solo se realizan en caja", "NO_AUTORIZADO");
+    }
     const monto = Number(e.monto);
     const cuenta = await this.cuentaDelCliente(e.cuentaId);
     const cliente = await this.obtenerClienteValido(cuenta.clienteId, actor, false);

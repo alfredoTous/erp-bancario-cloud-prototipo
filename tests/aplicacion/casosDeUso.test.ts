@@ -120,4 +120,10 @@ describe("Seguridad por propietario", () => {
     const intruso: Actor = { usuario: "otro", rol: "CLIENTE_PERSONAL", clienteId: "CLI-99999" };
     await expect(c.casos.consultarSaldos.ejecutar(cliente.id, intruso)).rejects.toThrow(/otro cliente/);
   });
+
+  it("un cliente no puede hacer retiros en efectivo por canal digital", async () => {
+    const { cliente, cuenta } = await clienteConCuenta("1000000010");
+    const propio: Actor = { usuario: "yo", rol: "CLIENTE_PERSONAL", clienteId: cliente.id };
+    await expect(c.casos.gestionarPago.ejecutar({ tipo: "RETIRO", cuentaId: cuenta.id, monto: 1_000 }, propio)).rejects.toThrow(/solo se realizan en caja/);
+  });
 });
