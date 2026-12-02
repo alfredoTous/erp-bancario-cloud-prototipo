@@ -6,6 +6,8 @@ import { BuscadorCliente } from "../components/BuscadorCliente";
 import { Campo, Encabezado, Mensaje, Selector, Seccion, Vacio } from "../components/comunes";
 import { FormularioCDT } from "../components/FormularioCDT";
 import { Posicion } from "../components/Posicion";
+import { DatosCliente, Expediente, FormularioTransferencia, RedencionCDT } from "../components/OperacionesCliente";
+import { UC } from "../components/comunes";
 import { Button } from "../components/ui/button";
 import { Input } from "../components/ui/input";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "../components/ui/tabs";
@@ -32,12 +34,21 @@ export function Backoffice() {
             <>
               <Seccion titulo={posicion.cliente.nombre} descripcion={`${posicion.cliente.tipoTexto} · ${posicion.cliente.documento} · ${posicion.cliente.ciudad} · ingresos ${posicion.cliente.ingresosTexto} · ${posicion.cliente.actividad}`}>
                 <Tabs defaultValue="cuenta">
-                  <TabsList>
+                  <TabsList className="flex h-auto flex-wrap">
                     <TabsTrigger value="cuenta">Abrir cuenta</TabsTrigger>
-                    <TabsTrigger value="cdt">Constituir CDT</TabsTrigger>
+                    <TabsTrigger value="cdt">CDT</TabsTrigger>
+                    <TabsTrigger value="kyc">Actualizar / KYC</TabsTrigger>
+                    <TabsTrigger value="expediente">Expediente digital</TabsTrigger>
+                    <TabsTrigger value="transferir">Transferencia</TabsTrigger>
                   </TabsList>
-                  <TabsContent value="cuenta" className="pt-3"><AperturaCuenta key={posicion.cliente.id} clienteId={posicion.cliente.id} corporativo={posicion.cliente.tipo === "JURIDICA"} alCrear={refrescar} /></TabsContent>
-                  <TabsContent value="cdt" className="pt-3 sm:max-w-md"><FormularioCDT key={posicion.cliente.id} clienteId={posicion.cliente.id} cuentas={posicion.cuentas} permitirEfectivo alCrear={refrescar} /></TabsContent>
+                  <TabsContent value="cuenta" className="pt-3"><p className="mb-2"><UC id="UC-002" /> <UC id="UC-003" /></p><AperturaCuenta key={posicion.cliente.id} clienteId={posicion.cliente.id} corporativo={posicion.cliente.tipo === "JURIDICA"} alCrear={refrescar} /></TabsContent>
+                  <TabsContent value="cdt" className="grid gap-6 pt-3 md:grid-cols-2">
+                    <div><p className="mb-2 text-sm font-medium">Constituir <UC id="UC-004" /></p><FormularioCDT key={posicion.cliente.id} clienteId={posicion.cliente.id} cuentas={posicion.cuentas} permitirEfectivo alCrear={refrescar} /></div>
+                    <div><p className="mb-2 text-sm font-medium">Redimir / cancelar <UC id="UC-004" /></p><RedencionCDT key={`${posicion.cliente.id}-${posicion.cdts.length}-${posicion.movimientos[0]?.id}`} posicion={posicion} /></div>
+                  </TabsContent>
+                  <TabsContent value="kyc" className="pt-3 sm:max-w-lg"><p className="mb-2"><UC id="UC-001" /> Actualización de datos y re-evaluación KYC</p><DatosCliente key={posicion.cliente.id} posicion={posicion} completo /></TabsContent>
+                  <TabsContent value="expediente" className="pt-3"><p className="mb-2"><UC id="UC-001" /> Soportes de vinculación en almacenamiento cloud</p><Expediente clienteId={posicion.cliente.id} /></TabsContent>
+                  <TabsContent value="transferir" className="pt-3 sm:max-w-md"><p className="mb-2"><UC id="UC-010" /> Transferencia en oficina</p><FormularioTransferencia key={posicion.movimientos[0]?.id} posicion={posicion} canal="OFICINA" /></TabsContent>
                 </Tabs>
               </Seccion>
               <Posicion posicion={posicion} />

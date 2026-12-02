@@ -29,7 +29,7 @@ export class ConsultarIndicadoresBI extends CasoDeUsoBase {
 
     for (const e of eventos) {
       const d = e.datos;
-      porCiudad[e.ciudad] = (porCiudad[e.ciudad] ?? 0) + 1;
+      if (e.clienteId !== "BANCO") porCiudad[e.ciudad] = (porCiudad[e.ciudad] ?? 0) + 1;
       porTopico[e.topico] = (porTopico[e.topico] ?? 0) + 1;
       cartera += Number(d.deltaCartera ?? 0);
       captacion += Number(d.deltaCaptacion ?? 0);

@@ -31,7 +31,7 @@ export const ReportesPresenter = {
     };
   },
   auditoria(a: Auditoria) {
-    return { id: a.id, fecha: formatoFechaHora(a.fecha), fechaISO: a.fecha.toISOString(), usuario: a.usuario, rol: a.rol, operacion: a.operacion, entidad: a.entidad, entidadId: a.entidadId, resultado: a.resultado, detalle: a.detalle };
+    return { id: a.id, fecha: formatoFechaHora(a.fecha), fechaISO: a.fecha.toISOString(), usuario: a.usuario, rol: a.rol, operacion: a.operacion, entidad: a.entidad, entidadId: a.entidadId, resultado: a.resultado, detalle: a.detalle, hash: a.hash, hashAnterior: a.hashAnterior };
   },
   indicadores(i: IndicadoresBI) {
     return {

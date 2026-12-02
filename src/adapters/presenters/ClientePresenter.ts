@@ -32,6 +32,8 @@ export const ClientePresenter = {
       id: t.id, fecha: formatoFechaHora(t.fecha), fechaISO: t.fecha.toISOString(), tipo: t.tipo, tipoTexto: etiqueta(t.tipo), naturaleza: t.naturaleza,
       monto: t.monto, montoTexto: (t.naturaleza === "DEBITO" ? "-" : "+") + formatoCOP(t.monto), descripcion: t.descripcion, canal: t.canal, ciudad: t.ciudad,
       saldoTexto: t.saldoResultante !== undefined ? formatoCOP(t.saldoResultante) : "—",
+      saldo: t.saldoResultante ?? null,
+      cuentaId: t.cuentaId ?? null,
     };
   },
   posicion(p: PosicionCliente) {
@@ -43,6 +45,8 @@ export const ClientePresenter = {
       movimientos: p.movimientos.map(ClientePresenter.movimiento),
       totalCaptacionTexto: formatoCOP(p.totalCaptacion),
       totalDeudaTexto: formatoCOP(p.totalDeuda),
+      totalCaptacion: p.totalCaptacion,
+      totalDeuda: p.totalDeuda,
     };
   },
 };

@@ -43,13 +43,13 @@ export class TransferirFondos extends CasoDeUsoBase {
     validarMontoPositivo(e.monto);
     const origen = await this.d.core.obtenerCuenta(e.cuentaOrigenId);
     if (!origen) throw new ErrorAplicacion("Cuenta origen no existe", "NO_ENCONTRADO");
+    const clienteOrigen = await this.obtenerClienteValido(origen.clienteId, actor, false);
+    const canal: Canal = e.canal ?? (this.esCliente(actor) ? "WEB" : "OFICINA");
+    await this.validarCanal(canal, e.monto, clienteOrigen.id);
     const destino = await this.d.core.obtenerCuenta(e.cuentaDestino);
     if (!destino) throw new ErrorAplicacion(`La cuenta destino ${e.cuentaDestino} no existe en el banco`, "NO_ENCONTRADO");
     if (origen.id === destino.id) throw new ErrorDominio("La cuenta origen y destino no pueden ser la misma", "DATO_INVALIDO");
-    const clienteOrigen = await this.obtenerClienteValido(origen.clienteId, actor, false);
     const clienteDestino = (await this.d.core.obtenerCliente(destino.clienteId))!;
-    const canal: Canal = e.canal ?? (this.esCliente(actor) ? "WEB" : "OFICINA");
-    await this.validarCanal(canal, e.monto, clienteOrigen.id);
 
     const gmf = origen.gmfPara(e.monto);
     origen.retirar(e.monto + gmf); // fondos suficientes incluido el impuesto

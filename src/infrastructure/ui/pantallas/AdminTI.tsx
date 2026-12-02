@@ -8,7 +8,7 @@ import { useDatos } from "../hooks/useDatos";
 
 /** Panel de estado de servicios (simulado) y visor del bus de eventos. */
 export function AdminTI() {
-  const { data, error, recargar, cargando } = useDatos<PlataformaVM>("/api/plataforma");
+  const { data, error, recargar, cargando } = useDatos<PlataformaVM>("/api/plataforma", { intervaloMs: 3000 });
   const [topico, setTopico] = useState("TODOS");
   if (!data) return <Cargando error={error} />;
   const topicos = ["TODOS", ...new Set(data.mensajes.map((m) => m.topico))];

@@ -6,7 +6,8 @@ import { Estado, Kpi, Seccion, Vacio } from "./comunes";
 import { TablaCuotas } from "./TablaCuotas";
 import { Button } from "./ui/button";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "./ui/table";
-import { api } from "../lib/api";
+import { api, copCompacto } from "../lib/api";
+import { Dona, Linea } from "./graficos";
 
 /** UC-005: posición consolidada (cuentas, CDT, créditos y movimientos). */
 export function Posicion({ posicion }: { posicion: PosicionVM }) {
@@ -20,6 +21,28 @@ export function Posicion({ posicion }: { posicion: PosicionVM }) {
         <Kpi titulo="Deuda (saldo capital)" valor={<span className="text-xl">{posicion.totalDeudaTexto}</span>} />
         <Kpi titulo="Productos" valor={posicion.cuentas.length + posicion.cdts.length + posicion.creditos.length} detalle={`${posicion.cuentas.length} cuentas · ${posicion.cdts.length} CDT · ${posicion.creditos.length} créditos`} />
         <Kpi titulo="KYC" valor={<Estado valor={posicion.cliente.kycEstado} />} detalle={`Riesgo ${posicion.cliente.kycRiesgo}`} />
+      </div>
+
+      <div className="grid gap-4 lg:grid-cols-2">
+        <Seccion titulo="Composición del patrimonio con el banco">
+          <Dona
+            titulo="Activos"
+            formato={copCompacto}
+            datos={[
+              ...posicion.cuentas.map((c) => ({ etiqueta: `${c.tipoTexto} ${c.numero.slice(-4)}`, valor: Math.max(0, c.saldo) })),
+              { etiqueta: "CDT", valor: posicion.cdts.filter((c) => c.estado !== "REDIMIDO").reduce((s, c) => s + c.monto, 0) },
+            ].filter((d) => d.valor > 0)}
+          />
+        </Seccion>
+        <Seccion titulo="Evolución del saldo" descripcion={posicion.cuentas[0] ? `${posicion.cuentas[0].tipoTexto} ${posicion.cuentas[0].numero}` : undefined}>
+          {(() => {
+            const principal = posicion.cuentas[0]?.id;
+            const serie = [...posicion.movimientos].reverse().filter((m) => m.cuentaId === principal && m.saldo !== null);
+            return serie.length > 1
+              ? <Linea formato={copCompacto} historico={serie.map((m) => ({ etiqueta: m.fecha.split(",")[0], valor: m.saldo as number }))} />
+              : <Vacio texto="Aún no hay suficientes movimientos." />;
+          })()}
+        </Seccion>
       </div>
 
       <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">

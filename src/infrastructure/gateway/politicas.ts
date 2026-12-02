@@ -56,8 +56,16 @@ export const PAGINAS: Pagina[] = [
 /** Rutas visibles sin sesión. */
 export const PAGINAS_PUBLICAS = ["/login", "/arquitectura"];
 
+const INICIO: Partial<Record<Rol, string>> = {
+  DIRECTOR_FINANCIERO: "/contabilidad",
+  AUDITOR: "/auditoria",
+  ADMIN_TI: "/infraestructura",
+  OFICIAL_SEGURIDAD: "/seguridad",
+  GERENTE_OFICINA: "/bi",
+};
+
 export function paginaInicio(rol: Rol): string {
-  return PAGINAS.find((p) => p.roles.includes(rol))?.ruta ?? "/login";
+  return INICIO[rol] ?? PAGINAS.find((p) => p.roles.includes(rol))?.ruta ?? "/login";
 }
 
 interface ReglaApi {
@@ -122,7 +130,7 @@ export const REGLAS_API: ReglaApi[] = [
   r("POST", "cumplimiento/informes", ["OFICIAL_CUMPLIMIENTO", "OFICIAL_RIESGOS"]),
   // BI — UC-018
   r("GET", "bi", ["GERENTE_OFICINA", "DIRECTOR_FINANCIERO", "AUDITOR"]),
-  r("GET", "datalake(/modelos)?", ["ADMIN_TI", "DIRECTOR_FINANCIERO", "OFICIAL_RIESGOS", "GERENTE_OFICINA"]),
+  r("GET", "datalake(/modelos)?", ["ADMIN_TI", "DIRECTOR_FINANCIERO", "OFICIAL_RIESGOS", "GERENTE_OFICINA", "AUDITOR"]),
   // Gobierno y TI — UC-015 a UC-020
   r("GET", "seguridad/usuarios", ["OFICIAL_SEGURIDAD", "ADMIN_TI"]),
   r("POST", "seguridad/usuarios", ["OFICIAL_SEGURIDAD"]),

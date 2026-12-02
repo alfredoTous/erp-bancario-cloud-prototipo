@@ -1,31 +1,59 @@
 "use client";
-import { useCallback, useEffect, useState } from "react";
-import { api } from "../lib/api";
+import { useCallback, useEffect, useRef, useState } from "react";
+import { api, EVENTO_CAMBIO } from "../lib/api";
 
-export function useDatos<T>(url: string | null) {
+/**
+ * Carga datos del API. Se refresca solo: al ocurrir cualquier operación en la app (evento global)
+ * y, opcionalmente, cada `intervaloMs` mientras la pestaña está visible (monitoreo en vivo).
+ */
+export function useDatos<T>(url: string | null, opciones: { intervaloMs?: number } = {}) {
   const [data, setData] = useState<T | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [cargando, setCargando] = useState(false);
+  const [actualizado, setActualizado] = useState<Date | null>(null);
+  const urlRef = useRef(url);
+  useEffect(() => {
+    urlRef.current = url;
+  }, [url]);
 
   const recargar = useCallback(async () => {
-    if (!url) return;
+    const actual = urlRef.current;
+    if (!actual) return;
     setCargando(true);
     try {
-      setData(await api<T>(url));
-      setError(null);
+      const d = await api<T>(actual);
+      if (urlRef.current === actual) {
+        setData(d);
+        setError(null);
+        setActualizado(new Date());
+      }
     } catch (e) {
       setError(e instanceof Error ? e.message : String(e));
     } finally {
       setCargando(false);
     }
-  }, [url]);
+  }, []);
 
   useEffect(() => {
-    // eslint-disable-next-line react-hooks/set-state-in-effect -- carga inicial de datos
     void recargar();
-  }, [recargar]);
+  }, [url, recargar]);
 
-  return { data, error, cargando, recargar };
+  useEffect(() => {
+    const alCambiar = () => void recargar();
+    window.addEventListener(EVENTO_CAMBIO, alCambiar);
+    let id: ReturnType<typeof setInterval> | undefined;
+    if (opciones.intervaloMs) {
+      id = setInterval(() => {
+        if (document.visibilityState === "visible") void recargar();
+      }, opciones.intervaloMs);
+    }
+    return () => {
+      window.removeEventListener(EVENTO_CAMBIO, alCambiar);
+      if (id) clearInterval(id);
+    };
+  }, [recargar, opciones.intervaloMs]);
+
+  return { data, error, cargando, recargar, actualizado };
 }
 
 /** Ejecuta una acción (POST) mostrando mensaje de éxito o error. */

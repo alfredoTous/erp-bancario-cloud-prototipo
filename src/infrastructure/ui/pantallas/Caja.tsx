@@ -91,7 +91,7 @@ function MovimientoCaja({ tipo, posicion, alRegistrar }: { tipo: "RECAUDO" | "RE
 }
 
 /** Pago de la siguiente cuota (reutilizado en el portal cliente). */
-export function PagoCuota({ posicion, alRegistrar, permitirEfectivo = false }: { posicion: PosicionVM; alRegistrar: (r: ResultadoPagoVM) => void; permitirEfectivo?: boolean }) {
+export function PagoCuota({ posicion, alRegistrar, permitirEfectivo = false, canal }: { posicion: PosicionVM; alRegistrar: (r: ResultadoPagoVM) => void; permitirEfectivo?: boolean; canal?: "WEB" | "MOVIL" }) {
   const activos = posicion.creditos.filter((c) => c.estado === "DESEMBOLSADO");
   const [creditoId, setCreditoId] = useState(activos[0]?.id ?? "");
   const [origen, setOrigen] = useState(permitirEfectivo ? "EFECTIVO" : "CUENTA");
@@ -100,7 +100,7 @@ export function PagoCuota({ posicion, alRegistrar, permitirEfectivo = false }: {
   const credito = activos.find((c) => c.id === creditoId);
   if (activos.length === 0) return <Vacio texto="No hay créditos con cuotas pendientes." />;
   const enviar = async () => {
-    const r = await ejecutar(() => api<ResultadoPagoVM>("/api/pagos", { body: { tipo: "PAGO_CUOTA", creditoId, origen, cuentaId } }), (r) => `Cuota pagada: ${r.montoTexto}`);
+    const r = await ejecutar(() => api<ResultadoPagoVM>("/api/pagos", { body: { tipo: "PAGO_CUOTA", creditoId, origen, cuentaId, canal } }), (r) => `Cuota pagada: ${r.montoTexto}`);
     if (r) alRegistrar(r);
   };
   return (

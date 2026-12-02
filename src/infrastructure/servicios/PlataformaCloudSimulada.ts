@@ -110,7 +110,7 @@ export class PlataformaCloudSimulada implements IPlataforma {
     const propias = this.trazas.filter((t) => t.servicio === c.id && t.fecha.getTime() >= desde);
     const base = c.id.length * 7 + c.replicas * 3;
     const ruido = (Math.floor(Date.now() / 5000) * 13 + base) % 9;
-    const carga = c.estado === "CAIDO" ? 0 : Math.min(97, 8 + ruido + (propias.length * 12) / Math.max(1, c.replicas));
+    const carga = c.estado === "CAIDO" ? 0 : Math.min(97, 8 + ruido + (propias.length * 4) / Math.max(1, c.replicas));
     const latencia = propias.length ? Math.round(propias.reduce((s, t) => s + t.duracionMs, 0) / propias.length) : 3 + (base % 20);
     return {
       ...c,
