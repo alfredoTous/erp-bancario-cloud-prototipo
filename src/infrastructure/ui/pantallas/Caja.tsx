@@ -8,6 +8,7 @@ import { Button } from "../components/ui/button";
 import { Input } from "../components/ui/input";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "../components/ui/tabs";
 import { useAccion, useDatos } from "../hooks/useDatos";
+import { FormularioTransferencia } from "../components/OperacionesCliente";
 import { api } from "../lib/api";
 
 /** UC-010: caja para pagos de cuota, recaudos (consignaciones) y retiros. */
@@ -43,7 +44,9 @@ export function Caja() {
                   <TabsTrigger value="recaudo">Recaudo</TabsTrigger>
                   <TabsTrigger value="retiro">Retiro</TabsTrigger>
                   <TabsTrigger value="cuota">Pago de cuota</TabsTrigger>
+                  <TabsTrigger value="traslado">Traslado</TabsTrigger>
                 </TabsList>
+                <TabsContent value="traslado" className="pt-3 sm:max-w-md"><FormularioTransferencia key={posicion.movimientos[0]?.id} posicion={posicion} canal="OFICINA" /></TabsContent>
                 <TabsContent value="recaudo" className="pt-3"><MovimientoCaja tipo="RECAUDO" posicion={posicion} alRegistrar={alRegistrar} /></TabsContent>
                 <TabsContent value="retiro" className="pt-3"><MovimientoCaja tipo="RETIRO" posicion={posicion} alRegistrar={alRegistrar} /></TabsContent>
                 <TabsContent value="cuota" className="pt-3"><PagoCuota posicion={posicion} alRegistrar={alRegistrar} permitirEfectivo /></TabsContent>

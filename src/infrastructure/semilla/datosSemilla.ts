@@ -194,7 +194,12 @@ export async function sembrarDatos(c: Contenedor): Promise<void> {
   await casos.aprobarCredito.ejecutar({ creditoId: rechazado.id, decision: "RECHAZAR", motivo: "Capacidad de pago insuficiente (score bajo)" }, analista);
 
   await solicitar(13, "LIBRE_INVERSION", 30_000_000, 48, 2); // analista
-  await solicitar(2, "HIPOTECARIO", 650_000_000, 240, 1); // requiere comité
+  const comite = await solicitar(2, "HIPOTECARIO", 650_000_000, 240, 1); // requiere comité
+  en(sumarDias(hoy, -1), 6);
+  try {
+    // El analista intenta aprobar por encima de su atribución: queda auditado como FALLO.
+    await casos.aprobarCredito.ejecutar({ creditoId: comite.id, decision: "APROBAR" }, analista);
+  } catch { /* esperado */ }
   await solicitar(24, "LIBRE_INVERSION", 120_000_000, 36, 1); // requiere gerente
   void director;
 
@@ -237,6 +242,12 @@ export async function sembrarDatos(c: Contenedor): Promise<void> {
   const empleados = [0, 3, 7, 16];
   const archivo = await Promise.all(empleados.map(async (i) => ({ cuentaDestino: await cuentaNumero(i), monto: 1_800_000 + i * 50_000 })));
   await casos.procesarNomina.ejecutar({ cuentaOrigenId: clientes[23].cuentaId, lineas: archivo, concepto: "Nómina quincena" }, cliActor(23));
+
+  try {
+    // Retiro mayor al saldo: regla de saldo no negativo → FALLO auditado.
+    en(sumarDias(hoy, -2), 7);
+    await casos.gestionarPago.ejecutar({ tipo: "RETIRO", cuentaId: clientes[9].cuentaId, monto: 900_000_000 }, cajero);
+  } catch { /* esperado */ }
 
   // 7. Tesorería: compra de TES con excedentes de liquidez
   en(sumarDias(hoy, -20), 2);
