@@ -83,6 +83,34 @@ export class Cliente {
     };
   }
 
+  /** UC-001 (administrar): actualiza datos de contacto/financieros y re-evalúa el KYC. */
+  actualizar(cambios: Partial<Pick<DatosCliente, "nombre" | "ciudad" | "email" | "telefono" | "ingresosMensuales" | "actividadEconomica" | "origenFondos" | "esPEP">>, fecha: Date): string[] {
+    const modificados: string[] = [];
+    if (cambios.nombre !== undefined && cambios.nombre.trim() && cambios.nombre.trim() !== this.nombre) { this.nombre = cambios.nombre.trim(); modificados.push("nombre"); }
+    if (cambios.ciudad !== undefined && cambios.ciudad !== this.ciudad) {
+      if (!CIUDADES.includes(cambios.ciudad)) throw new ErrorDominio("Ciudad no atendida por el banco", "DATO_INVALIDO");
+      this.ciudad = cambios.ciudad; modificados.push("ciudad");
+    }
+    if (cambios.email !== undefined && cambios.email !== this.email) { this.email = cambios.email; modificados.push("email"); }
+    if (cambios.telefono !== undefined && cambios.telefono !== this.telefono) { this.telefono = cambios.telefono; modificados.push("telefono"); }
+    if (cambios.ingresosMensuales !== undefined && cambios.ingresosMensuales !== this.ingresosMensuales) {
+      if (!Number.isFinite(cambios.ingresosMensuales) || cambios.ingresosMensuales < 0) throw new ErrorDominio("Ingresos mensuales inválidos", "DATO_INVALIDO");
+      this.ingresosMensuales = cambios.ingresosMensuales; modificados.push("ingresos");
+    }
+    const kycCambia = cambios.actividadEconomica !== undefined || cambios.origenFondos !== undefined || cambios.esPEP !== undefined;
+    if (kycCambia) {
+      this.kyc = Cliente.evaluarKYC({
+        tipo: this.tipo, documento: this.documento, nombre: this.nombre, ciudad: this.ciudad, email: this.email, telefono: this.telefono,
+        ingresosMensuales: this.ingresosMensuales,
+        actividadEconomica: cambios.actividadEconomica ?? this.kyc.actividadEconomica,
+        origenFondos: cambios.origenFondos ?? this.kyc.origenFondos,
+        esPEP: cambios.esPEP ?? this.kyc.esPEP,
+      }, fecha);
+      modificados.push("kyc");
+    }
+    return modificados;
+  }
+
   get kycVerificado(): boolean {
     return this.kyc.estado === "VERIFICADO";
   }

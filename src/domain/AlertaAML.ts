@@ -2,7 +2,8 @@ import { generarId } from "./comunes";
 
 export type TipoAlerta = "AML_UMBRAL" | "AML_ACUMULADO_DIA" | "FRAUDE_MONTO_ATIPICO";
 export type NivelAlerta = "MEDIO" | "ALTO";
-export type EstadoAlerta = "ABIERTA" | "EN_REVISION" | "CERRADA";
+export type EstadoAlerta = "ABIERTA" | "EN_REVISION" | "REPORTADA_UIAF" | "DESCARTADA" | "CERRADA";
+export const ESTADOS_ALERTA: EstadoAlerta[] = ["ABIERTA", "EN_REVISION", "REPORTADA_UIAF", "DESCARTADA", "CERRADA"];
 
 export class AlertaAML {
   private constructor(

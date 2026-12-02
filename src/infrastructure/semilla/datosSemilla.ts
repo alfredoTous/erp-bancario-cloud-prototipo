@@ -1,17 +1,68 @@
 import { DatosCliente, TipoCliente } from "@/domain/Cliente";
 import { Ciudad, CIUDADES, sumarDias, sumarMeses } from "@/domain/comunes";
 import { TipoCredito } from "@/domain/Credito";
-import { Actor } from "@/domain/Usuario";
+import { Actor, Rol } from "@/domain/Usuario";
+import { UsuarioSistema } from "@/domain/UsuarioSistema";
+import { Asiento } from "@/domain/Asiento";
+import { PUC } from "@/domain/PlanDeCuentas";
 import type { Contenedor } from "../contenedor";
+
+/** Colaborador designado por rol: el que usa el login simulado por defecto. */
+export const USUARIOS_DESIGNADOS: Partial<Record<Rol, { usuario: string; nombre: string; ciudad: Ciudad }>> = {
+  ASESOR_COMERCIAL: { usuario: "laura.gomez", nombre: "Laura Gómez", ciudad: "Barranquilla" },
+  ANALISTA_CREDITO: { usuario: "carlos.mejia", nombre: "Carlos Mejía", ciudad: "Bogotá" },
+  CAJERO: { usuario: "maria.rodriguez", nombre: "María Rodríguez", ciudad: "Barranquilla" },
+  GERENTE_OFICINA: { usuario: "jorge.castro", nombre: "Jorge Castro", ciudad: "Barranquilla" },
+  DIRECTOR_FINANCIERO: { usuario: "diana.vargas", nombre: "Diana Vargas", ciudad: "Bogotá" },
+  OFICIAL_RIESGOS: { usuario: "andres.pineda", nombre: "Andrés Pineda", ciudad: "Bogotá" },
+  ANALISTA_CARTERA: { usuario: "paola.suarez", nombre: "Paola Suárez", ciudad: "Medellín" },
+  OFICIAL_CUMPLIMIENTO: { usuario: "hernan.rojas", nombre: "Hernán Rojas", ciudad: "Bogotá" },
+  OFICIAL_SEGURIDAD: { usuario: "camilo.duarte", nombre: "Camilo Duarte", ciudad: "Bogotá" },
+  AUDITOR: { usuario: "sofia.lozano", nombre: "Sofía Lozano", ciudad: "Bogotá" },
+  ADMIN_TI: { usuario: "admin.ti", nombre: "Equipo de TI", ciudad: "Bogotá" },
+};
+
+const actorDe = (rol: Rol): Actor => ({ usuario: USUARIOS_DESIGNADOS[rol]!.usuario, rol });
 
 /** Usuarios internos ficticios por rol (los mismos del login simulado). */
 export const USUARIOS_INTERNOS: Record<string, Actor> = {
-  asesor: { usuario: "laura.gomez", rol: "ASESOR_COMERCIAL" },
-  analista: { usuario: "carlos.mejia", rol: "ANALISTA_CREDITO" },
-  cajero: { usuario: "maria.rodriguez", rol: "CAJERO" },
-  gerente: { usuario: "jorge.castro", rol: "GERENTE_OFICINA" },
-  director: { usuario: "diana.vargas", rol: "DIRECTOR_FINANCIERO" },
+  asesor: actorDe("ASESOR_COMERCIAL"),
+  analista: actorDe("ANALISTA_CREDITO"),
+  cajero: actorDe("CAJERO"),
+  gerente: actorDe("GERENTE_OFICINA"),
+  director: actorDe("DIRECTOR_FINANCIERO"),
 };
+
+/** Distribución de los 500 colaboradores por rol. */
+const PLANTA: [Rol, number][] = [
+  ["CAJERO", 150], ["ASESOR_COMERCIAL", 140], ["ANALISTA_CREDITO", 45], ["ANALISTA_CARTERA", 30], ["GERENTE_OFICINA", 25], ["OFICIAL_RIESGOS", 20],
+  ["AUDITOR", 20], ["ADMIN_TI", 30], ["OFICIAL_CUMPLIMIENTO", 15], ["OFICIAL_SEGURIDAD", 10], ["DIRECTOR_FINANCIERO", 15],
+];
+const NOMBRES = ["Alejandro", "Beatriz", "Carolina", "David", "Esteban", "Fernanda", "Gustavo", "Helena", "Iván", "Juliana", "Kevin", "Lina", "Manuel", "Natalia", "Óscar", "Patricia", "Ricardo", "Sara", "Tomás", "Valeria", "Wilson", "Ximena", "Yesid", "Zulma"];
+const APELLIDOS = ["García", "Martínez", "López", "Hernández", "González", "Ramírez", "Torres", "Díaz", "Vargas", "Moreno", "Jiménez", "Romero", "Castro", "Ortiz", "Rincón", "Mendoza", "Quintero", "Salcedo", "Cárdenas", "Palacio"];
+const sinTildes = (t: string) => t.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
+
+async function sembrarColaboradores(c: Contenedor, fecha: Date, rnd: () => number) {
+  const usados = new Set<string>();
+  for (const [rol, d] of Object.entries(USUARIOS_DESIGNADOS) as [Rol, { usuario: string; nombre: string; ciudad: Ciudad }][]) {
+    await c.d.identidades.guardarUsuario(UsuarioSistema.crear({ ...d, rol, fecha }));
+    usados.add(d.usuario);
+  }
+  for (const [rol, cantidad] of PLANTA) {
+    const yaHay = USUARIOS_DESIGNADOS[rol] ? 1 : 0;
+    for (let i = yaHay; i < cantidad; i++) {
+      const nombre = NOMBRES[Math.floor(rnd() * NOMBRES.length)];
+      const apellido = APELLIDOS[Math.floor(rnd() * APELLIDOS.length)];
+      let usuario = `${sinTildes(nombre)}.${sinTildes(apellido)}`;
+      let n = 2;
+      while (usados.has(usuario)) usuario = `${sinTildes(nombre)}.${sinTildes(apellido)}${n++}`;
+      usados.add(usuario);
+      const u = UsuarioSistema.crear({ usuario, nombre: `${nombre} ${apellido}`, rol, ciudad: CIUDADES[i % CIUDADES.length], fecha, mfa: rnd() > 0.12 });
+      if (rnd() < 0.015) u.bloquear();
+      await c.d.identidades.guardarUsuario(u);
+    }
+  }
+}
 
 type Semilla = [TipoCliente, string, string, number, string];
 // [tipo, nombre, documento, ingresos mensuales, actividad]
@@ -64,6 +115,14 @@ export async function sembrarDatos(c: Contenedor): Promise<void> {
   const hoy = new Date();
   hoy.setHours(10, 0, 0, 0);
   const en = (fecha: Date, horas = 0) => reloj.fijar(new Date(fecha.getTime() + horas * 3_600_000));
+
+  // 0. Directorio de 500 colaboradores (IAM) y capital inicial del banco en el Banco de la República.
+  const inicioOperacion = sumarMeses(hoy, -12);
+  await sembrarColaboradores(c, inicioOperacion, rnd);
+  await c.d.contabilidad.contabilizar(Asiento.crear({
+    fecha: inicioOperacion, descripcion: "Capital suscrito y pagado (constitución del banco)", referencia: "CAPITAL-INICIAL",
+    lineas: [Asiento.debe(PUC.BANCO_REPUBLICA, 3_000_000_000), Asiento.haber(PUC.CAPITAL_SOCIAL, 3_000_000_000)],
+  }));
 
   // 1. Clientes (KYC) y cuentas, registrados hace ~6 meses, 6 por ciudad.
   const inicio = sumarMeses(hoy, -6);
@@ -121,6 +180,9 @@ export async function sembrarDatos(c: Contenedor): Promise<void> {
   await desembolsar(6, "LIBRE_INVERSION", 25_000_000, 36, 4, 2, analista); // queda con cuotas vencidas
   await desembolsar(19, "LIBRE_INVERSION", 150_000_000, 48, 3, 3, gerente);
   await desembolsar(4, "EDUCATIVO", 18_000_000, 24, 2, 1, analista);
+  await desembolsar(15, "VEHICULAR", 40_000_000, 48, 7, 3, analista); // mora ~120 días (calificación D)
+  await desembolsar(27, "LIBRE_INVERSION", 80_000_000, 36, 9, 2, analista); // mora > 180 días (calificación E)
+  await desembolsar(12, "EDUCATIVO", 3_000_000, 6, 7, 6, analista); // pagado por completo → CANCELADO
 
   for (const idx of [10, 22]) {
     const cr = await solicitar(idx, idx === 10 ? "HIPOTECARIO" : "VEHICULAR", idx === 10 ? 280_000_000 : 220_000_000, idx === 10 ? 180 : 60, 6);
@@ -159,6 +221,56 @@ export async function sembrarDatos(c: Contenedor): Promise<void> {
   await casos.gestionarPago.ejecutar({ tipo: "RECAUDO", cuentaId: clientes[5].cuentaId, monto: 6_000_000 }, cajero);
   en(sumarDias(hoy, -1), 5);
   await casos.gestionarPago.ejecutar({ tipo: "RECAUDO", cuentaId: clientes[5].cuentaId, monto: 5_500_000 }, cajero); // acumulado del día
+
+  // 6. Transferencias por canales digitales y nómina empresarial
+  const { riesgos: oficialRiesgos, cartera: analistaCartera, cumplimiento, seguridad, ti } = {
+    riesgos: actorDe("OFICIAL_RIESGOS"), cartera: actorDe("ANALISTA_CARTERA"), cumplimiento: actorDe("OFICIAL_CUMPLIMIENTO"), seguridad: actorDe("OFICIAL_SEGURIDAD"), ti: actorDe("ADMIN_TI"),
+  };
+  void seguridad;
+  const cliActor = (idx: number): Actor => ({ usuario: CLIENTES[idx][2], rol: clientes[idx].tipo === "NATURAL" ? "CLIENTE_PERSONAL" : "CLIENTE_CORPORATIVO", clienteId: clientes[idx].id });
+  const cuentaNumero = async (idx: number) => (await c.d.core.obtenerCuenta(clientes[idx].cuentaId))!.numero;
+  for (const [o, dst, monto, dia, canal] of [[1, 0, 350_000, 9, "WEB"], [6, 3, 1_200_000, 6, "MOVIL"], [10, 16, 800_000, 4, "MOVIL"], [2, 8, 2_500_000, 3, "WEB"], [8, 13, 150_000, 2, "MOVIL"]] as [number, number, number, number, "WEB" | "MOVIL"][]) {
+    en(sumarDias(hoy, -dia), 4);
+    try { await casos.transferirFondos.ejecutar({ cuentaOrigenId: clientes[o].cuentaId, cuentaDestino: await cuentaNumero(dst), monto, descripcion: "Pago entre amigos", canal }, cliActor(o)); } catch { /* sin fondos */ }
+  }
+  en(sumarDias(hoy, -5), 3);
+  const empleados = [0, 3, 7, 16];
+  const archivo = await Promise.all(empleados.map(async (i) => ({ cuentaDestino: await cuentaNumero(i), monto: 1_800_000 + i * 50_000 })));
+  await casos.procesarNomina.ejecutar({ cuentaOrigenId: clientes[23].cuentaId, lineas: archivo, concepto: "Nómina quincena" }, cliActor(23));
+
+  // 7. Tesorería: compra de TES con excedentes de liquidez
+  en(sumarDias(hoy, -20), 2);
+  await casos.invertirExcedentes.ejecutar({ titulo: "TES tasa fija 2028", monto: 1_200_000_000 }, director);
+  en(sumarDias(hoy, -10), 2);
+  await casos.invertirExcedentes.ejecutar({ titulo: "TES corto plazo (TCO) 2027", monto: 500_000_000 }, director);
+
+  // 8. Cartera: gestiones de cobranza y provisiones
+  en(sumarDias(hoy, -3), 3);
+  const enMora = (await casos.consultarCartera.ejecutar()).items.filter((i) => i.diasMora > 0);
+  for (const [k, item] of enMora.entries()) {
+    await casos.registrarGestionCobranza.ejecutar({ creditoId: item.credito.id, tipo: k === 0 ? "CARTA" : "LLAMADA", resultado: k === 0 ? "RENUENTE" : "PROMESA_PAGO", observacion: k === 0 ? "No responde llamadas; se envía carta prejurídica" : "Cliente se compromete a pagar la cuota vencida", fechaCompromiso: k === 0 ? undefined : sumarDias(hoy, 5), valorCompromiso: k === 0 ? undefined : item.credito.valorCuota }, analistaCartera);
+  }
+  en(sumarDias(hoy, -1), 6);
+  await casos.constituirProvisiones.ejecutar(director);
+
+  // 9. Riesgos: gestión de alertas e incidentes operacionales (SARO)
+  const alertas = await c.d.riesgos.listarAlertas();
+  const umbral = alertas.find((a) => a.tipo === "AML_UMBRAL" && a.monto === 15_000_000);
+  if (umbral) await casos.gestionarAlerta.ejecutar(umbral.id, "REPORTADA_UIAF", oficialRiesgos);
+  const acumulada = alertas.find((a) => a.tipo === "AML_ACUMULADO_DIA");
+  if (acumulada) await casos.gestionarAlerta.ejecutar(acumulada.id, "DESCARTADA", oficialRiesgos);
+  en(sumarDias(hoy, -12), 5);
+  await casos.registrarIncidente.ejecutar({ categoria: "ERROR_PROCESO", descripcion: "Descuadre de caja en oficina Cartagena por billete falso recibido", probabilidad: 2, impacto: 2, perdidaEstimada: 100_000, planTratamiento: "Capacitación en detección de billetes y lector UV" }, oficialRiesgos);
+  en(sumarDias(hoy, -6), 5);
+  await casos.registrarIncidente.ejecutar({ categoria: "FRAUDE_EXTERNO", descripcion: "Intento de phishing masivo suplantando la app móvil del banco", probabilidad: 4, impacto: 4, perdidaEstimada: 0, planTratamiento: "Takedown del dominio y campaña de alerta a clientes" }, oficialRiesgos);
+  en(sumarDias(hoy, -2), 5);
+  await casos.registrarIncidente.ejecutar({ categoria: "FALLA_TECNOLOGICA", descripcion: "Latencia alta en el Data Lake durante la carga nocturna", probabilidad: 3, impacto: 2, perdidaEstimada: 0 }, ti);
+
+  // 10. Operación: conciliación, informe regulatorio y respaldo inicial
+  en(sumarDias(hoy, -1), 7);
+  await casos.ejecutarConciliacion.ejecutar(director);
+  await casos.generarInforme.ejecutar("ROE", cumplimiento);
+  await c.d.plataforma.crearRespaldo("AUTOMATICO", ti.usuario);
 
   reloj.fijar(null);
 }

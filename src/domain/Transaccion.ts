@@ -7,7 +7,11 @@ export type TipoTransaccion =
   | "CONSTITUCION_CDT"
   | "DESEMBOLSO"
   | "PAGO_CUOTA"
-  | "RECAUDO";
+  | "RECAUDO"
+  | "TRANSFERENCIA"
+  | "INTERES_AHORRO"
+  | "REDENCION_CDT"
+  | "GMF";
 
 export type Canal = "OFICINA" | "WEB" | "MOVIL" | "CAJA" | "SISTEMA";
 

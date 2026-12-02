@@ -3,6 +3,7 @@ import { Cliente } from "@/domain/Cliente";
 import { Credito } from "@/domain/Credito";
 import { Cuenta } from "@/domain/Cuenta";
 import { Transaccion } from "@/domain/Transaccion";
+import { GestionCobranza } from "@/domain/GestionCobranza";
 
 /** Puerto del Core Banking transaccional: núcleo de captación y colocación. */
 export interface ICoreBanking {
@@ -18,6 +19,7 @@ export interface ICoreBanking {
 
   guardarCDT(cdt: CDT): Promise<void>;
   cdtsDeCliente(clienteId: string): Promise<CDT[]>;
+  obtenerCDT(id: string): Promise<CDT | null>;
   listarCDTs(): Promise<CDT[]>;
 
   guardarCredito(credito: Credito): Promise<void>;
@@ -28,4 +30,7 @@ export interface ICoreBanking {
   registrarTransaccion(tx: Transaccion): Promise<void>;
   transaccionesDeCliente(clienteId: string): Promise<Transaccion[]>;
   listarTransacciones(): Promise<Transaccion[]>;
+
+  guardarGestionCobranza(g: GestionCobranza): Promise<void>;
+  listarGestionesCobranza(creditoId?: string): Promise<GestionCobranza[]>;
 }

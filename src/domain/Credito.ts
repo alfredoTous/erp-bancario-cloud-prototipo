@@ -141,6 +141,18 @@ export class Credito {
     return this._cuotas.filter((c) => c.marcarSiVencida(hoy)).length;
   }
 
+  /** Días de mora: desde el vencimiento de la cuota impaga más antigua. */
+  diasMora(hoy: Date): number {
+    if (this.estado !== "DESEMBOLSADO") return 0;
+    const impaga = this._cuotas.find((c) => !c.pagada && c.fechaVencimiento.getTime() < hoy.getTime());
+    return impaga ? Math.floor((hoy.getTime() - impaga.fechaVencimiento.getTime()) / 86_400_000) : 0;
+  }
+
+  /** Valor vencido (cuotas impagas cuya fecha ya pasó). */
+  valorVencido(hoy: Date): number {
+    return this._cuotas.filter((c) => !c.pagada && c.fechaVencimiento.getTime() < hoy.getTime()).reduce((s, c) => s + c.valorCuota, 0);
+  }
+
   get cuotasVencidas(): number {
     return this._cuotas.filter((c) => c.estado === "VENCIDA").length;
   }

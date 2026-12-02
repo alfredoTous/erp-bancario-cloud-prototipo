@@ -7,6 +7,9 @@ export const ROLES = [
   "GERENTE_OFICINA",
   "DIRECTOR_FINANCIERO",
   "OFICIAL_RIESGOS",
+  "ANALISTA_CARTERA",
+  "OFICIAL_CUMPLIMIENTO",
+  "OFICIAL_SEGURIDAD",
   "AUDITOR",
   "ADMIN_TI",
 ] as const;
@@ -22,6 +25,9 @@ export const NOMBRE_ROL: Record<Rol, string> = {
   GERENTE_OFICINA: "Gerente de oficina",
   DIRECTOR_FINANCIERO: "Director financiero",
   OFICIAL_RIESGOS: "Oficial de riesgos",
+  ANALISTA_CARTERA: "Analista de cartera",
+  OFICIAL_CUMPLIMIENTO: "Oficial de cumplimiento",
+  OFICIAL_SEGURIDAD: "Oficial de seguridad",
   AUDITOR: "Auditor",
   ADMIN_TI: "Administrador de TI",
 };

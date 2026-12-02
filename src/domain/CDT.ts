@@ -3,6 +3,7 @@ import { ErrorDominio, generarId, redondearCOP, sumarDias, validarMontoPositivo 
 export type EstadoCDT = "VIGENTE" | "VENCIDO" | "REDIMIDO";
 
 export const MONTO_MINIMO_CDT = 1_000_000;
+export const PENALIDAD_REDENCION_ANTICIPADA = 0.5;
 
 /** Tasas efectivas anuales por plazo (en días). */
 export const TASAS_CDT: { plazoDias: number; tasaEA: number }[] = [
@@ -22,6 +23,7 @@ export class CDT {
     public readonly tasaEA: number,
     public readonly fechaApertura: Date,
     public estado: EstadoCDT,
+    public fechaRedencion?: Date,
   ) {}
 
   static tasaParaPlazo(plazoDias: number): number {
@@ -57,5 +59,40 @@ export class CDT {
 
   get fechaVencimiento(): Date {
     return sumarDias(this.fechaApertura, this.plazoDias);
+  }
+
+  diasTranscurridos(fecha: Date): number {
+    return Math.max(0, Math.floor((fecha.getTime() - this.fechaApertura.getTime()) / 86_400_000));
+  }
+
+  /** Interés causado a la fecha (sin superar el plazo pactado). */
+  interesCausado(fecha: Date): number {
+    return CDT.calcularInteres(this.monto, this.tasaEA, Math.min(this.diasTranscurridos(fecha), this.plazoDias));
+  }
+
+  estaVencido(fecha: Date): boolean {
+    return fecha.getTime() >= this.fechaVencimiento.getTime();
+  }
+
+  marcarSiVencido(fecha: Date): boolean {
+    if (this.estado === "VIGENTE" && this.estaVencido(fecha)) {
+      this.estado = "VENCIDO";
+      return true;
+    }
+    return false;
+  }
+
+  /**
+   * Redención: al vencimiento paga capital + interés pactado; antes del vencimiento
+   * (cancelación anticipada) se penaliza con el 50 % del interés causado.
+   */
+  redimir(fecha: Date): { capital: number; interes: number; penalidad: number; anticipada: boolean } {
+    if (this.estado === "REDIMIDO") throw new ErrorDominio(`El CDT ${this.numero} ya fue redimido`, "ESTADO_INVALIDO");
+    const anticipada = !this.estaVencido(fecha);
+    const causado = this.interesCausado(fecha);
+    const interes = anticipada ? Math.round(causado * (1 - PENALIDAD_REDENCION_ANTICIPADA)) : this.interesAlVencimiento;
+    this.estado = "REDIMIDO";
+    this.fechaRedencion = fecha;
+    return { capital: this.monto, interes, penalidad: anticipada ? causado - interes : 0, anticipada };
   }
 }

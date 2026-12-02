@@ -4,10 +4,15 @@ import { Auditoria } from "@/domain/Auditoria";
 import { Cliente } from "@/domain/Cliente";
 import { ErrorDominio, generarId } from "@/domain/comunes";
 import { EventoDominio, Topico } from "@/domain/Evento";
-import { Transaccion } from "@/domain/Transaccion";
+import { Canal, Transaccion } from "@/domain/Transaccion";
+import { mismoDia } from "@/domain/comunes";
+import { validarOperacionEnCanal } from "@/domain/CanalDigital";
 import { Actor } from "@/domain/Usuario";
 import type {
   IBusEventos,
+  ICanales,
+  IIdentidades,
+  IPlataforma,
   ICloud,
   IContabilidad,
   ICoreBanking,
@@ -29,6 +34,9 @@ export interface Dependencias {
   bus: IBusEventos;
   auditoria: IRegistroAuditoria;
   reloj: IReloj;
+  identidades: IIdentidades;
+  canales: ICanales;
+  plataforma: IPlataforma;
 }
 
 export class ErrorAplicacion extends ErrorDominio {}
@@ -93,6 +101,20 @@ export abstract class CasoDeUsoBase {
       await this.publicar("alerta.aml", cliente, actor, { alertaId: a.id, tipo: a.tipo, nivel: a.nivel, transaccionId: tx.id, monto: a.monto });
     }
     return alertas;
+  }
+
+  /** UC-020: valida que el canal esté habilitado y que el monto respete sus límites (por transacción y diario). */
+  protected async validarCanal(canal: Canal, monto: number, clienteId: string): Promise<void> {
+    const config = await this.d.canales.obtener(canal);
+    const hoy = this.ahora();
+    const acumulado = (await this.d.core.transaccionesDeCliente(clienteId))
+      .filter((t) => t.canal === canal && t.naturaleza === "DEBITO" && mismoDia(t.fecha, hoy))
+      .reduce((s, t) => s + t.monto, 0);
+    validarOperacionEnCanal(config, monto, acumulado);
+  }
+
+  protected esCliente(actor: Actor): boolean {
+    return actor.rol === "CLIENTE_PERSONAL" || actor.rol === "CLIENTE_CORPORATIVO";
   }
 
   protected async registrarEnErp(tipo: string, referencia: string, cliente: Cliente, monto: number, actor: Actor): Promise<void> {

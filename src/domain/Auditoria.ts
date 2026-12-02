@@ -15,7 +15,20 @@ export class Auditoria {
     public readonly entidadId: string,
     public readonly resultado: ResultadoAuditoria,
     public readonly detalle: string,
+    public hashAnterior = "",
+    public hash = "",
   ) {}
+
+  /** Contenido canónico que se encadena con hash para hacer el registro a prueba de alteraciones. */
+  get contenidoCanonico(): string {
+    return [this.id, this.fecha.toISOString(), this.usuario, this.rol, this.operacion, this.entidad, this.entidadId, this.resultado, this.detalle].join("|");
+  }
+
+  sellar(hashAnterior: string, hash: string): void {
+    if (this.hash) return; // inmutable una vez sellado
+    this.hashAnterior = hashAnterior;
+    this.hash = hash;
+  }
 
   static registrar(p: { fecha: Date; usuario: string; rol: Rol; operacion: string; entidad: string; entidadId: string; resultado: ResultadoAuditoria; detalle: string }): Auditoria {
     return new Auditoria(generarId("AUD"), p.fecha, p.usuario, p.rol, p.operacion, p.entidad, p.entidadId, p.resultado, p.detalle);

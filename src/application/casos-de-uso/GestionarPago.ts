@@ -58,6 +58,9 @@ export class GestionarPago extends CasoDeUsoBase {
       throw new ErrorDominio("El pago en efectivo solo se recibe en caja", "DATO_INVALIDO");
     }
 
+    const canal = e.canal ?? (origen === "EFECTIVO" ? "CAJA" : "WEB");
+    await this.validarCanal(canal, cuota.valorCuota, cliente.id);
+
     let cuenta: Cuenta | undefined;
     if (origen === "CUENTA") {
       cuenta = await this.cuentaDelCliente(e.cuentaId, cliente.id);
@@ -69,7 +72,7 @@ export class GestionarPago extends CasoDeUsoBase {
 
     const tx = Transaccion.registrar({
       tipo: "PAGO_CUOTA", naturaleza: "DEBITO", monto: cuota.valorCuota, clienteId: cliente.id, ciudad: cliente.ciudad,
-      canal: e.canal ?? (origen === "EFECTIVO" ? "CAJA" : "WEB"), descripcion: `Pago cuota ${cuota.numero}/${credito.plazoMeses} crédito ${credito.id}`,
+      canal, descripcion: `Pago cuota ${cuota.numero}/${credito.plazoMeses} crédito ${credito.id}`,
       fecha, cuentaId: cuenta?.id, productoId: credito.id, saldoResultante: cuenta?.saldo,
     });
     const alertas = await this.registrarYEvaluar(tx, cliente, actor);
@@ -100,6 +103,7 @@ export class GestionarPago extends CasoDeUsoBase {
     const cliente = await this.obtenerClienteValido(cuenta.clienteId, actor, false);
     const fecha = this.ahora();
     const esRecaudo = e.tipo === "RECAUDO";
+    await this.validarCanal(e.canal ?? "CAJA", monto, cliente.id);
     if (esRecaudo) cuenta.depositar(monto);
     else cuenta.retirar(monto);
     await this.d.core.guardarCuenta(cuenta);

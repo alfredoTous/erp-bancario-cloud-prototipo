@@ -30,5 +30,6 @@ export interface ICloud {
   guardarDocumento(clienteId: string, nombre: string, tipo: string, contenido: string): Promise<Documento>;
   listarNotificaciones(clienteId?: string): Promise<Notificacion[]>;
   listarDocumentos(clienteId?: string): Promise<Documento[]>;
+  descargarDocumento(id: string): Promise<{ documento: Documento; contenido: string } | null>;
   estadoServicios(): Promise<EstadoServicio[]>;
 }

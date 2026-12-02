@@ -1,4 +1,6 @@
-import type { IErp, OperacionErp, RegistroErp } from "@/application/puertos";
+import type { IErp, InformeRegulatorio, InversionTesoreria, OperacionErp, RegistroErp } from "@/application/puertos";
+import { Conciliacion } from "@/domain/Conciliacion";
+import { PRESUPUESTO_POR_DEFECTO, RubroPresupuesto } from "@/domain/Presupuesto";
 import { Ciudad } from "@/domain/comunes";
 
 const CENTROS_COSTO: Record<Ciudad, string> = {
@@ -13,6 +15,10 @@ const CENTROS_COSTO: Record<Ciudad, string> = {
 export class ErpGateway implements IErp {
   private registros: RegistroErp[] = [];
   private consecutivo = 0;
+  private presupuesto: RubroPresupuesto[] = PRESUPUESTO_POR_DEFECTO.map((r) => ({ ...r }));
+  private inversiones: InversionTesoreria[] = [];
+  private conciliaciones: Conciliacion[] = [];
+  private informes: InformeRegulatorio[] = [];
 
   async registrarOperacion(op: OperacionErp): Promise<RegistroErp> {
     this.consecutivo += 1;
@@ -24,4 +30,14 @@ export class ErpGateway implements IErp {
   async listarOperaciones() {
     return [...this.registros];
   }
+
+  async obtenerPresupuesto() { return this.presupuesto.map((r) => ({ ...r })); }
+  async guardarPresupuesto(rubros: RubroPresupuesto[]) { this.presupuesto = rubros.map((r) => ({ ...r })); }
+  async registrarInversion(i: InversionTesoreria) { this.inversiones.push({ ...i }); }
+  async listarInversiones() { return this.inversiones.map((i) => ({ ...i })); }
+  async actualizarInversion(i: InversionTesoreria) { this.inversiones = this.inversiones.map((x) => (x.id === i.id ? { ...i } : x)); }
+  async registrarConciliacion(c: Conciliacion) { this.conciliaciones.push(c); }
+  async listarConciliaciones() { return [...this.conciliaciones]; }
+  async registrarInforme(i: InformeRegulatorio) { this.informes.push(i); }
+  async listarInformes() { return [...this.informes]; }
 }

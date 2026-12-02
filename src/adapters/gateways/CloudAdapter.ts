@@ -7,13 +7,19 @@ const MENSAJES: Partial<Record<Topico, (e: EventoDominio) => [string, string]>> 
   "credito.solicitado": (e) => ["Solicitud recibida", `Recibimos su solicitud de crédito ${e.datos.creditoId}; está en estudio.`],
   "credito.aprobado": (e) => ["¡Crédito aprobado!", `Su crédito ${e.datos.creditoId} fue aprobado y será desembolsado pronto.`],
   "credito.desembolsado": (e) => ["Crédito desembolsado", `Abonamos $${Number(e.datos.monto).toLocaleString("es-CO")} en su cuenta. Cuota: $${Number(e.datos.valorCuota).toLocaleString("es-CO")}.`],
-  "pago.registrado": (e) => ["Transacción registrada", `${e.datos.tipoPago} por $${Number(e.datos.monto).toLocaleString("es-CO")}.`],
+  "pago.registrado": (e) => ["Transacción registrada", `${String(e.datos.tipoPago).replace("_", " ").toLowerCase()} por $${Number(e.datos.monto).toLocaleString("es-CO")}.`],
+  "transferencia.realizada": (e) => ["Transferencia exitosa", `Transferiste $${Number(e.datos.monto).toLocaleString("es-CO")} a la cuenta ${e.datos.cuentaDestino}.`],
+  "cdt.redimido": (e) => ["CDT redimido", `Se abonaron $${Number(e.datos.total).toLocaleString("es-CO")} por la redención de tu CDT.`],
+  "cobranza.gestionada": (e) => ["Recordatorio de pago", `Tu crédito ${e.datos.creditoId} presenta ${e.datos.diasMora} días de mora. Ponte al día para evitar reportes.`],
+  "nomina.procesada": (e) => ["Nómina procesada", `Se dispersaron ${e.datos.exitosas} pagos por $${Number(e.datos.total).toLocaleString("es-CO")}.`],
+  "cliente.actualizado": () => ["Datos actualizados", "Actualizamos tu información. Si no fuiste tú, comunícate con nosotros."],
 };
 
 /** Adaptador de servicios cloud simulados: notificaciones (email/SMS/push) y almacenamiento de documentos. */
 export class CloudAdapter implements ICloud {
   private notificaciones: Notificacion[] = [];
   private documentos: Documento[] = [];
+  private contenidos = new Map<string, string>();
   private n = 0;
 
   constructor(private readonly reloj: { ahora(): Date }) {}
@@ -42,6 +48,7 @@ export class CloudAdapter implements ICloud {
       url: `s3://banco-documentos/${clienteId}/${nombre}`, tamanoBytes: contenido.length,
     };
     this.documentos.push(doc);
+    this.contenidos.set(doc.id, contenido);
     return doc;
   }
 
@@ -51,6 +58,11 @@ export class CloudAdapter implements ICloud {
 
   async listarDocumentos(clienteId?: string) {
     return this.documentos.filter((d) => !clienteId || d.clienteId === clienteId);
+  }
+
+  async descargarDocumento(id: string) {
+    const documento = this.documentos.find((d) => d.id === id);
+    return documento ? { documento, contenido: this.contenidos.get(id) ?? "" } : null;
   }
 
   async estadoServicios(): Promise<EstadoServicio[]> {

@@ -11,6 +11,18 @@ export const TOPICOS = [
   "credito.desembolsado",
   "pago.registrado",
   "alerta.aml",
+  "cliente.actualizado",
+  "cdt.redimido",
+  "transferencia.realizada",
+  "nomina.procesada",
+  "cobranza.gestionada",
+  "provision.constituida",
+  "contabilidad.ajuste",
+  "tesoreria.inversion",
+  "intereses.liquidados",
+  "cierre.ejecutado",
+  "incidente.registrado",
+  "informe.generado",
 ] as const;
 
 export type Topico = (typeof TOPICOS)[number];
