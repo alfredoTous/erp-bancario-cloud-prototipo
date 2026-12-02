@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { NOMBRE_ROL, ROLES, Rol } from "@/domain/Usuario";
 import { obtenerContenedor } from "../contenedor";
 import { paginaInicio } from "../gateway/politicas";
-import { codificarSesion, COOKIE_SESION, Sesion } from "../gateway/sesion";
+import { codificarSesion, COOKIE_SESION, decodificarSesion, Sesion } from "../gateway/sesion";
 import { USUARIOS_INTERNOS } from "../semilla/datosSemilla";
 
 const USUARIO_POR_ROL: Partial<Record<Rol, { usuario: string; nombre: string }>> = {
@@ -36,7 +36,8 @@ export async function iniciarSesion(req: NextRequest) {
   return res;
 }
 
-export async function opcionesLogin() {
+export async function opcionesLogin(_req?: NextRequest) {
+  void _req;
   const { d } = await obtenerContenedor();
   const clientes = await d.core.listarClientes();
   return NextResponse.json({
@@ -46,4 +47,15 @@ export async function opcionesLogin() {
       clientes: clientes.map((c) => ({ id: c.id, nombre: c.nombre, tipo: c.tipo, ciudad: c.ciudad })),
     },
   });
+}
+
+export async function leerSesion(req: NextRequest) {
+  return NextResponse.json({ ok: true, data: decodificarSesion(req.cookies.get(COOKIE_SESION)?.value) });
+}
+
+export async function cerrarSesion(_req?: NextRequest) {
+  void _req;
+  const res = NextResponse.json({ ok: true });
+  res.cookies.delete(COOKIE_SESION);
+  return res;
 }
